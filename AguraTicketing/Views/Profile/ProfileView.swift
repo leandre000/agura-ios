@@ -3,10 +3,13 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  View displaying user profile information and settings
 //
 
 import SwiftUI
 
+/// View for displaying and managing user profile
+/// Shows user information, settings options, and logout functionality
 struct ProfileView: View {
     @EnvironmentObject var authViewModel: AuthenticationViewModel
     

@@ -3,11 +3,14 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  View for purchasing tickets with category selection and payment
 //
 
 import SwiftUI
 import Combine
 
+/// View for purchasing tickets for an event
+/// Handles category selection, quantity, and payment processing
 struct TicketPurchaseView: View {
     let event: Event
     let ticketCategories: [TicketCategory]
@@ -19,10 +22,10 @@ struct TicketPurchaseView: View {
     @State private var showPaymentDetails = false
     @State private var isProcessing = false
     @State private var errorMessage: String?
+    @State private var cancellables = Set<AnyCancellable>()
     
     @Environment(\.dismiss) var dismiss
     @StateObject private var ticketsViewModel = TicketsViewModel()
-    private var cancellables = Set<AnyCancellable>()
     
     var body: some View {
         NavigationView {
@@ -176,18 +179,17 @@ struct TicketPurchaseView: View {
                     .foregroundColor(Theme.primaryColor)
                 }
             }
-            .alert("Error", isPresented: .constant(errorMessage != nil)) {
-                Button("OK") {
-                    errorMessage = nil
-                }
-            } message: {
-                if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                }
-            }
+            .errorAlert(
+                errorMessage: Binding(
+                    get: { errorMessage },
+                    set: { errorMessage = $0 }
+                )
+            )
         }
     }
     
+    /// Handles ticket purchase process
+    /// Creates purchase request and processes payment
     private func handlePurchase() {
         guard let category = selectedCategory else { return }
         
@@ -207,14 +209,14 @@ struct TicketPurchaseView: View {
         ticketsViewModel.purchaseTicket(request)
             .receive(on: DispatchQueue.main)
             .sink(
-                receiveCompletion: { completion in
-                    isProcessing = false
+                receiveCompletion: { [weak self] completion in
+                    self?.isProcessing = false
                     if case .failure(let error) = completion {
-                        errorMessage = error.errorDescription
+                        self?.errorMessage = error.errorDescription
                     }
                 },
-                receiveValue: { _ in
-                    dismiss()
+                receiveValue: { [weak self] _ in
+                    self?.dismiss()
                 }
             )
             .store(in: &cancellables)
