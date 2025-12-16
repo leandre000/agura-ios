@@ -8,7 +8,8 @@
 import SwiftUI
 
 struct AuthenticationView: View {
-    @State private var isLoginMode = true
+    var initialMode: Bool = true // true = login, false = signup
+    @State private var isLoginMode: Bool
     @State private var email = ""
     @State private var phone = ""
     @State private var password = ""
@@ -17,6 +18,11 @@ struct AuthenticationView: View {
     @State private var useEmail = true
     
     @EnvironmentObject var authViewModel: AuthenticationViewModel
+    
+    init(initialMode: Bool = true) {
+        self.initialMode = initialMode
+        _isLoginMode = State(initialValue: initialMode)
+    }
     
     var body: some View {
         ZStack {

@@ -8,14 +8,14 @@
 import SwiftUI
 
 struct Theme {
-    // Primary Colors
-    static let primaryColor = Color(red: 0.2, green: 0.4, blue: 0.8)
-    static let primaryDark = Color(red: 0.15, green: 0.3, blue: 0.7)
-    static let primaryLight = Color(red: 0.3, green: 0.5, blue: 0.9)
+    // Primary Colors - Fuchsia Pink Brand
+    static let primaryColor = Color(red: 0.98, green: 0.18, blue: 0.58) // Bright Fuchsia Pink
+    static let primaryDark = Color(red: 0.6, green: 0.0, blue: 0.4) // Dark Magenta/Purple
+    static let primaryLight = Color(red: 1.0, green: 0.3, blue: 0.7) // Light Fuchsia
     
     // Accent Colors
-    static let accentColor = Color(red: 1.0, green: 0.6, blue: 0.0)
-    static let accentDark = Color(red: 0.9, green: 0.5, blue: 0.0)
+    static let accentColor = Color(red: 0.98, green: 0.18, blue: 0.58) // Fuchsia Pink
+    static let accentDark = Color(red: 0.6, green: 0.0, blue: 0.4) // Dark Magenta
     
     // Background Colors
     static let backgroundColor = Color(red: 0.98, green: 0.98, blue: 0.99)
@@ -34,9 +34,19 @@ struct Theme {
     
     // Gradients
     static let primaryGradient = LinearGradient(
-        colors: [primaryColor, primaryDark],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
+        colors: [primaryDark, primaryColor],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    // Splash Screen Gradient (Dark Magenta to Bright Fuchsia)
+    static let splashGradient = LinearGradient(
+        colors: [
+            Color(red: 0.4, green: 0.0, blue: 0.3), // Dark magenta/purple
+            Color(red: 0.98, green: 0.18, blue: 0.58) // Bright fuchsia pink
+        ],
+        startPoint: .top,
+        endPoint: .bottom
     )
     
     static let accentGradient = LinearGradient(
