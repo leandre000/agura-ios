@@ -22,7 +22,7 @@ class EventsViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        apiService.request<[Event]>(endpoint: .events)
+        EventService.shared.fetchEvents()
             .receive(on: DispatchQueue.main)
             .sink(
                 receiveCompletion: { [weak self] completion in

@@ -21,7 +21,7 @@ class TicketsViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        apiService.request<[Ticket]>(endpoint: .upcomingTickets)
+        TicketService.shared.fetchTickets()
             .receive(on: DispatchQueue.main)
             .sink(
                 receiveCompletion: { [weak self] completion in
@@ -38,7 +38,7 @@ class TicketsViewModel: ObservableObject {
     }
     
     func purchaseTicket(_ request: PurchaseTicketRequest) -> AnyPublisher<Ticket, APIError> {
-        return apiService.request(endpoint: .purchaseTicketMobile, method: .post, body: request)
+        return TicketService.shared.purchaseTicket(request)
             .receive(on: DispatchQueue.main)
             .handleEvents(receiveOutput: { [weak self] _ in
                 self?.fetchTickets()

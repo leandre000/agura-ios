@@ -49,7 +49,7 @@ class APIService {
         // Add body if provided
         if let body = body {
             do {
-                request.httpBody = try JSONEncoder().encode(body)
+                request.httpBody = try JSONEncoder.default.encode(body)
             } catch {
                 return Fail(error: APIError.encodingError(error))
                     .eraseToAnyPublisher()
@@ -62,8 +62,17 @@ class APIService {
                     throw APIError.invalidResponse
                 }
                 
+                // Log response for debugging
+                #if DEBUG
+                if let jsonString = String(data: data, encoding: .utf8) {
+                    print("API Response (\(httpResponse.statusCode)): \(jsonString.prefix(500))")
+                }
+                #endif
+                
                 guard (200...299).contains(httpResponse.statusCode) else {
                     if httpResponse.statusCode == 401 {
+                        // Clear auth on 401
+                        KeychainService.shared.clearAll()
                         throw APIError.unauthorized
                     }
                     throw APIError.httpError(httpResponse.statusCode)
@@ -71,7 +80,7 @@ class APIService {
                 
                 return data
             }
-            .decode(type: T.self, decoder: JSONDecoder())
+            .decode(type: T.self, decoder: JSONDecoder.default)
             .mapError { error -> APIError in
                 if let apiError = error as? APIError {
                     return apiError

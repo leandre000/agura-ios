@@ -28,12 +28,32 @@ struct Event: Codable, Identifiable {
     }
     
     private func formatDate(_ dateString: String) -> String {
-        let formatter = ISO8601DateFormatter()
-        if let date = formatter.date(from: dateString) {
-            let displayFormatter = DateFormatter()
-            displayFormatter.dateStyle = .medium
-            displayFormatter.timeStyle = .short
-            return displayFormatter.string(from: date)
+        // Try multiple date formats
+        let formatters = [
+            ISO8601DateFormatter(),
+            {
+                let f = DateFormatter()
+                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"
+                f.timeZone = TimeZone(secondsFromGMT: 0)
+                return f
+            }(),
+            {
+                let f = DateFormatter()
+                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
+                f.timeZone = TimeZone(secondsFromGMT: 0)
+                return f
+            }()
+        ]
+        
+        for formatter in formatters {
+            if let date = (formatter as? ISO8601DateFormatter)?.date(from: dateString) ?? 
+                          (formatter as? DateFormatter)?.date(from: dateString) {
+                let displayFormatter = DateFormatter()
+                displayFormatter.dateStyle = .medium
+                displayFormatter.timeStyle = .short
+                displayFormatter.locale = Locale(identifier: "en_US_POSIX")
+                return displayFormatter.string(from: date)
+            }
         }
         return dateString
     }

@@ -34,14 +34,14 @@ class KeychainService {
     }
     
     func saveUser(_ user: User) {
-        if let data = try? JSONEncoder().encode(user) {
+        if let data = try? JSONEncoder.default.encode(user) {
             save(data: data, forKey: userKey)
         }
     }
     
     func getUser() -> User? {
         guard let data = getData(forKey: userKey),
-              let user = try? JSONDecoder().decode(User.self, from: data) else {
+              let user = try? JSONDecoder.default.decode(User.self, from: data) else {
             return nil
         }
         return user

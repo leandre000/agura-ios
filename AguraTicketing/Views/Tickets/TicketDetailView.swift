@@ -137,9 +137,21 @@ struct TicketDetailView: View {
     }
     
     private func fetchQRCode() {
-        // TODO: Implement QR code fetching from API
-        // For now, generate a placeholder
-        generateQRCode(from: ticket.id)
+        // Try to fetch QR code from API first
+        TicketService.shared.fetchTicketQRCode(id: ticket.id)
+            .receive(on: DispatchQueue.main)
+            .sink(
+                receiveCompletion: { completion in
+                    if case .failure(_) = completion {
+                        // Fallback to generating QR code from ticket ID
+                        generateQRCode(from: ticket.id)
+                    }
+                },
+                receiveValue: { [weak self] qrCodeString in
+                    self?.generateQRCode(from: qrCodeString)
+                }
+            )
+            .store(in: &cancellables)
     }
     
     private func generateQRCode(from string: String) {

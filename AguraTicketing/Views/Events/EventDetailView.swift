@@ -161,7 +161,7 @@ struct EventDetailView: View {
         isLoading = true
         errorMessage = nil
         
-        apiService.request<EventDetail>(endpoint: .eventMobile(id: eventId))
+        EventService.shared.fetchEventDetail(id: eventId)
             .receive(on: DispatchQueue.main)
             .sink(
                 receiveCompletion: { completion in
