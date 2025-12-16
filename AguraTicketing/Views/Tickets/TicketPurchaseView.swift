@@ -26,80 +26,143 @@ struct TicketPurchaseView: View {
     
     var body: some View {
         NavigationView {
-            Form {
-                // Event info
-                Section {
-                    Text(event.title)
-                        .font(.headline)
-                    Text(event.formattedStartDate)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
+            ZStack {
+                Theme.backgroundColor.ignoresSafeArea()
                 
-                // Ticket category selection
-                Section(header: Text("Select Ticket Category")) {
-                    ForEach(ticketCategories) { category in
-                        Button(action: {
-                            selectedCategory = category
-                        }) {
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(category.name)
-                                        .foregroundColor(.primary)
-                                    if let description = category.description {
-                                        Text(description)
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
+                ScrollView {
+                    VStack(spacing: Theme.Spacing.lg) {
+                        // Event info card
+                        CardView {
+                            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                                Text(event.title)
+                                    .font(Theme.Typography.headline)
+                                    .foregroundColor(Theme.textPrimary)
+                                
+                                Text(event.formattedStartDate)
+                                    .font(Theme.Typography.subheadline)
+                                    .foregroundColor(Theme.textSecondary)
+                            }
+                        }
+                        .padding(.horizontal, Theme.Spacing.md)
+                        .padding(.top, Theme.Spacing.md)
+                        
+                        // Ticket category selection
+                        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                            Text("Select Ticket Category")
+                                .font(Theme.Typography.title3)
+                                .foregroundColor(Theme.textPrimary)
+                                .padding(.horizontal, Theme.Spacing.md)
+                            
+                            ForEach(ticketCategories) { category in
+                                Button(action: {
+                                    withAnimation {
+                                        selectedCategory = category
+                                    }
+                                }) {
+                                    CardView {
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                                                Text(category.name)
+                                                    .font(Theme.Typography.headline)
+                                                    .foregroundColor(Theme.textPrimary)
+                                                
+                                                if let description = category.description {
+                                                    Text(description)
+                                                        .font(Theme.Typography.caption)
+                                                        .foregroundColor(Theme.textSecondary)
+                                                }
+                                            }
+                                            
+                                            Spacer()
+                                            
+                                            VStack(alignment: .trailing, spacing: Theme.Spacing.xs) {
+                                                Text("RWF \(Int(category.price))")
+                                                    .font(Theme.Typography.title3)
+                                                    .foregroundColor(Theme.primaryColor)
+                                                    .fontWeight(.bold)
+                                                
+                                                Text("\(category.availableQuantity) available")
+                                                    .font(Theme.Typography.caption)
+                                                    .foregroundColor(Theme.textSecondary)
+                                            }
+                                            
+                                            if selectedCategory?.id == category.id {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .foregroundColor(Theme.primaryColor)
+                                                    .font(.system(size: 24))
+                                            }
+                                        }
+                                    }
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: Theme.CornerRadius.large)
+                                            .stroke(selectedCategory?.id == category.id ? Theme.primaryColor : Color.clear, lineWidth: 2)
+                                    )
+                                }
+                                .padding(.horizontal, Theme.Spacing.md)
+                            }
+                        }
+                        .padding(.top, Theme.Spacing.md)
+                        
+                        // Quantity and Payment
+                        if selectedCategory != nil {
+                            VStack(spacing: Theme.Spacing.md) {
+                                CardView {
+                                    VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                                        Text("Quantity")
+                                            .font(Theme.Typography.headline)
+                                            .foregroundColor(Theme.textPrimary)
+                                        
+                                        HStack {
+                                            Stepper("", value: $quantity, in: 1...(selectedCategory?.maxQuantityPerPurchase ?? 10))
+                                            Text("\(quantity) ticket(s)")
+                                                .font(Theme.Typography.body)
+                                                .foregroundColor(Theme.textPrimary)
+                                        }
+                                        
+                                        Divider()
+                                            .background(Theme.secondaryBackground)
+                                        
+                                        HStack {
+                                            Text("Total:")
+                                                .font(Theme.Typography.body)
+                                                .foregroundColor(Theme.textSecondary)
+                                            Spacer()
+                                            Text("RWF \(Int((selectedCategory?.price ?? 0) * Double(quantity)))")
+                                                .font(Theme.Typography.title2)
+                                                .foregroundColor(Theme.primaryColor)
+                                                .fontWeight(.bold)
+                                        }
                                     }
                                 }
-                                Spacer()
-                                VStack(alignment: .trailing) {
-                                    Text("RWF \(Int(category.price))")
-                                        .foregroundColor(.primary)
-                                    Text("\(category.availableQuantity) available")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                                .padding(.horizontal, Theme.Spacing.md)
+                                
+                                CardView {
+                                    VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                                        Text("Payment Method")
+                                            .font(Theme.Typography.headline)
+                                            .foregroundColor(Theme.textPrimary)
+                                        
+                                        Picker("Payment Method", selection: $paymentMethod) {
+                                            Text("Mobile Money").tag("mobile_money")
+                                            Text("Card").tag("card")
+                                            Text("Bank Transfer").tag("bank")
+                                        }
+                                        .pickerStyle(SegmentedPickerStyle())
+                                    }
                                 }
-                                if selectedCategory?.id == category.id {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(.blue)
-                                }
+                                .padding(.horizontal, Theme.Spacing.md)
+                                
+                                // Purchase button
+                                PrimaryButton(
+                                    title: "Purchase Tickets",
+                                    action: handlePurchase,
+                                    isLoading: isProcessing,
+                                    isDisabled: selectedCategory == nil
+                                )
+                                .padding(.horizontal, Theme.Spacing.md)
+                                .padding(.bottom, Theme.Spacing.xl)
                             }
                         }
-                    }
-                }
-                
-                // Quantity
-                if selectedCategory != nil {
-                    Section(header: Text("Quantity")) {
-                        Stepper("\(quantity) ticket(s)", value: $quantity, in: 1...(selectedCategory?.maxQuantityPerPurchase ?? 10))
-                        Text("Total: RWF \(Int((selectedCategory?.price ?? 0) * Double(quantity)))")
-                            .font(.headline)
-                    }
-                    
-                    // Payment method
-                    Section(header: Text("Payment Method")) {
-                        Picker("Payment Method", selection: $paymentMethod) {
-                            Text("Mobile Money").tag("mobile_money")
-                            Text("Card").tag("card")
-                            Text("Bank Transfer").tag("bank")
-                        }
-                    }
-                    
-                    // Purchase button
-                    Section {
-                        Button(action: handlePurchase) {
-                            HStack {
-                                if isProcessing {
-                                    ProgressView()
-                                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                }
-                                Text("Purchase Tickets")
-                                    .fontWeight(.semibold)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .disabled(isProcessing || selectedCategory == nil)
                     }
                 }
             }
@@ -110,6 +173,7 @@ struct TicketPurchaseView: View {
                     Button("Cancel") {
                         dismiss()
                     }
+                    .foregroundColor(Theme.primaryColor)
                 }
             }
             .alert("Error", isPresented: .constant(errorMessage != nil)) {
