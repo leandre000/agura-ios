@@ -8,10 +8,12 @@
 import SwiftUI
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import Combine
 
 struct TicketDetailView: View {
     let ticket: Ticket
     @State private var qrCodeImage: UIImage?
+    @State private var cancellables = Set<AnyCancellable>()
     
     var body: some View {
         ZStack {
@@ -138,6 +140,7 @@ struct TicketDetailView: View {
     
     private func fetchQRCode() {
         // Try to fetch QR code from API first
+        var localCancellables = Set<AnyCancellable>()
         TicketService.shared.fetchTicketQRCode(id: ticket.id)
             .receive(on: DispatchQueue.main)
             .sink(
@@ -151,7 +154,8 @@ struct TicketDetailView: View {
                     self?.generateQRCode(from: qrCodeString)
                 }
             )
-            .store(in: &cancellables)
+            .store(in: &localCancellables)
+        cancellables = localCancellables
     }
     
     private func generateQRCode(from string: String) {
