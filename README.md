@@ -22,6 +22,15 @@ Native iOS application for event ticketing built with Swift and SwiftUI.
 2. Open `AguraTicketing.xcodeproj` in Xcode
 3. Build and run the project
 
+### Build on macOS (Simulator)
+
+```bash
+chmod +x scripts/macos-build.sh
+./scripts/macos-build.sh
+```
+
+This builds the `AguraTicketing` scheme in Release for `iphonesimulator` and writes artifacts to `DerivedData/Build`.
+
 ## Project Structure
 
 ```
