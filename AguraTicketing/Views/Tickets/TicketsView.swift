@@ -12,33 +12,52 @@ struct TicketsView: View {
     
     var body: some View {
         NavigationView {
-            Group {
-                if viewModel.isLoading {
-                    ProgressView()
+            ZStack {
+                Theme.backgroundColor.ignoresSafeArea()
+                
+                Group {
+                    if viewModel.isLoading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if viewModel.tickets.isEmpty {
+                        VStack(spacing: Theme.Spacing.lg) {
+                            ZStack {
+                                Circle()
+                                    .fill(Theme.primaryColor.opacity(0.1))
+                                    .frame(width: 120, height: 120)
+                                
+                                Image(systemName: "ticket")
+                                    .font(.system(size: 50))
+                                    .foregroundColor(Theme.primaryColor)
+                            }
+                            
+                            Text("No tickets yet")
+                                .font(Theme.Typography.title2)
+                                .foregroundColor(Theme.textPrimary)
+                            
+                            Text("Purchase tickets to see them here")
+                                .font(Theme.Typography.subheadline)
+                                .foregroundColor(Theme.textSecondary)
+                                .multilineTextAlignment(.center)
+                        }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if viewModel.tickets.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "ticket")
-                            .font(.system(size: 50))
-                            .foregroundColor(.secondary)
-                        Text("No tickets yet")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
-                        Text("Purchase tickets to see them here")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List(viewModel.tickets) { ticket in
-                        NavigationLink(destination: TicketDetailView(ticket: ticket)) {
-                            TicketRow(ticket: ticket)
+                        .padding(Theme.Spacing.xl)
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: Theme.Spacing.md) {
+                                ForEach(viewModel.tickets) { ticket in
+                                    NavigationLink(destination: TicketDetailView(ticket: ticket)) {
+                                        TicketRow(ticket: ticket)
+                                    }
+                                }
+                            }
+                            .padding(Theme.Spacing.md)
                         }
                     }
-                    .listStyle(PlainListStyle())
                 }
             }
             .navigationTitle("My Tickets")
+            .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 viewModel.fetchTickets()
             }
@@ -50,48 +69,72 @@ struct TicketRow: View {
     let ticket: Ticket
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(ticket.event.title)
-                        .font(.headline)
-                        .lineLimit(2)
+        CardView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        Text(ticket.event.title)
+                            .font(Theme.Typography.headline)
+                            .foregroundColor(Theme.textPrimary)
+                            .lineLimit(2)
+                        
+                        HStack(spacing: Theme.Spacing.xs) {
+                            Image(systemName: "location.fill")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.textSecondary)
+                            Text(ticket.event.venue.name)
+                                .font(Theme.Typography.subheadline)
+                                .foregroundColor(Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
                     
-                    Text(ticket.event.venue.name)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    Spacer()
+                    
+                    VStack(alignment: .trailing, spacing: Theme.Spacing.xs) {
+                        Text("RWF \(Int(ticket.totalPrice))")
+                            .font(Theme.Typography.title3)
+                            .foregroundColor(Theme.primaryColor)
+                            .fontWeight(.bold)
+                        
+                        Text(ticket.status.capitalized)
+                            .font(Theme.Typography.caption)
+                            .fontWeight(.semibold)
+                            .padding(.horizontal, Theme.Spacing.sm)
+                            .padding(.vertical, Theme.Spacing.xs)
+                            .background(statusColor(for: ticket.status).opacity(0.2))
+                            .foregroundColor(statusColor(for: ticket.status))
+                            .cornerRadius(Theme.CornerRadius.small)
+                    }
                 }
                 
-                Spacer()
+                Divider()
+                    .background(Theme.secondaryBackground)
                 
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text("RWF \(Int(ticket.totalPrice))")
-                        .font(.headline)
-                    Text(ticket.status.capitalized)
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(statusColor(for: ticket.status).opacity(0.2))
-                        .foregroundColor(statusColor(for: ticket.status))
-                        .cornerRadius(4)
+                HStack {
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.textSecondary)
+                        Text(ticket.event.formattedStartDate)
+                            .font(Theme.Typography.caption)
+                            .foregroundColor(Theme.textSecondary)
+                    }
+                    
+                    Spacer()
+                    
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Image(systemName: "ticket.fill")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.primaryColor)
+                        Text("\(ticket.quantity) ticket(s)")
+                            .font(Theme.Typography.caption)
+                            .foregroundColor(Theme.primaryColor)
+                            .fontWeight(.semibold)
+                    }
                 }
-            }
-            
-            Divider()
-            
-            HStack {
-                Label(ticket.event.formattedStartDate, systemImage: "calendar")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                
-                Spacer()
-                
-                Label("\(ticket.quantity) ticket(s)", systemImage: "ticket")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
             }
         }
-        .padding(.vertical, 8)
     }
     
     private func statusColor(for status: String) -> Color {

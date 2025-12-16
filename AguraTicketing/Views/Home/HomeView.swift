@@ -13,79 +13,107 @@ struct HomeView: View {
     
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    // Welcome section
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Welcome back!")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                        
-                        if let user = authViewModel.currentUser {
-                            Text(user.fullName.isEmpty ? "User" : user.fullName)
-                                .font(.title3)
-                                .foregroundColor(.secondary)
+            ZStack {
+                Theme.backgroundColor.ignoresSafeArea()
+                
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                        // Header with Welcome
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                            Text("Welcome back!")
+                                .font(Theme.Typography.title2)
+                                .foregroundColor(Theme.textPrimary)
+                            
+                            if let user = authViewModel.currentUser {
+                                Text(user.fullName.isEmpty ? "Let's find events" : "Hi, \(user.firstName ?? "User")")
+                                    .font(Theme.Typography.title3)
+                                    .foregroundColor(Theme.textSecondary)
+                            }
                         }
-                    }
-                    .padding(.horizontal)
-                    .padding(.top)
-                    
-                    // Search bar
-                    HStack {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundColor(.secondary)
-                        TextField("Search events...", text: $viewModel.searchText)
-                    }
-                    .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(10)
-                    .padding(.horizontal)
-                    
-                    // Featured events
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Featured Events")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .padding(.horizontal)
+                        .padding(.horizontal, Theme.Spacing.md)
+                        .padding(.top, Theme.Spacing.md)
                         
-                        if viewModel.isLoading {
-                            ProgressView()
+                        // Search bar
+                        HStack(spacing: Theme.Spacing.sm) {
+                            Image(systemName: "magnifyingglass")
+                                .foregroundColor(Theme.textSecondary)
+                                .font(.system(size: 18))
+                            
+                            TextField("Search events, venues...", text: $viewModel.searchText)
+                                .font(Theme.Typography.body)
+                        }
+                        .padding(Theme.Spacing.md)
+                        .background(Theme.cardBackground)
+                        .cornerRadius(Theme.CornerRadius.large)
+                        .shadow(color: Theme.cardShadow, radius: 4, x: 0, y: 2)
+                        .padding(.horizontal, Theme.Spacing.md)
+                    
+                        // Featured events
+                        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                            HStack {
+                                Text("Featured Events")
+                                    .font(Theme.Typography.title2)
+                                    .foregroundColor(Theme.textPrimary)
+                                
+                                Spacer()
+                                
+                                Button(action: {}) {
+                                    Text("See All")
+                                        .font(Theme.Typography.subheadline)
+                                        .foregroundColor(Theme.primaryColor)
+                                }
+                            }
+                            .padding(.horizontal, Theme.Spacing.md)
+                            
+                            if viewModel.isLoading {
+                                ProgressView()
+                                    .frame(maxWidth: .infinity)
+                                    .padding(Theme.Spacing.xxl)
+                            } else if viewModel.filteredEvents.isEmpty {
+                                VStack(spacing: Theme.Spacing.md) {
+                                    Image(systemName: "calendar.badge.exclamationmark")
+                                        .font(.system(size: 50))
+                                        .foregroundColor(Theme.textTertiary)
+                                    Text("No events available")
+                                        .font(Theme.Typography.subheadline)
+                                        .foregroundColor(Theme.textSecondary)
+                                }
                                 .frame(maxWidth: .infinity)
-                                .padding()
-                        } else if viewModel.filteredEvents.isEmpty {
-                            Text("No events available")
-                                .foregroundColor(.secondary)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                        } else {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 16) {
-                                    ForEach(viewModel.filteredEvents.prefix(5)) { event in
-                                        NavigationLink(destination: EventDetailView(eventId: event.id)) {
-                                            EventCard(event: event)
+                                .padding(Theme.Spacing.xxl)
+                            } else {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: Theme.Spacing.md) {
+                                        ForEach(viewModel.filteredEvents.prefix(5)) { event in
+                                            NavigationLink(destination: EventDetailView(eventId: event.id)) {
+                                                EventCardView(event: event, onTap: {})
+                                            }
+                                            .frame(width: 320)
                                         }
                                     }
+                                    .padding(.horizontal, Theme.Spacing.md)
                                 }
-                                .padding(.horizontal)
                             }
                         }
-                    }
-                    
-                    // All events
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("All Events")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .padding(.horizontal)
+                        .padding(.top, Theme.Spacing.md)
                         
-                        LazyVStack(spacing: 16) {
-                            ForEach(viewModel.filteredEvents) { event in
-                                NavigationLink(destination: EventDetailView(eventId: event.id)) {
-                                    EventRow(event: event)
+                        // All events
+                        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                            Text("All Events")
+                                .font(Theme.Typography.title2)
+                                .foregroundColor(Theme.textPrimary)
+                                .padding(.horizontal, Theme.Spacing.md)
+                            
+                            LazyVStack(spacing: Theme.Spacing.md) {
+                                ForEach(viewModel.filteredEvents) { event in
+                                    NavigationLink(destination: EventDetailView(eventId: event.id)) {
+                                        EventCardView(event: event, onTap: {})
+                                    }
                                 }
                             }
+                            .padding(.horizontal, Theme.Spacing.md)
+                            .padding(.bottom, Theme.Spacing.xl)
                         }
-                        .padding(.horizontal)
+                        .padding(.top, Theme.Spacing.lg)
                     }
                 }
             }
@@ -98,81 +126,4 @@ struct HomeView: View {
     }
 }
 
-struct EventCard: View {
-    let event: Event
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Event image placeholder
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.blue.opacity(0.2))
-                .frame(width: 280, height: 180)
-                .overlay(
-                    Image(systemName: "photo")
-                        .font(.system(size: 40))
-                        .foregroundColor(.blue)
-                )
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(event.title)
-                    .font(.headline)
-                    .lineLimit(2)
-                
-                Text(event.venue.name)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                
-                Text(event.formattedStartDate)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 8)
-        }
-        .frame(width: 280)
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(radius: 4)
-    }
-}
-
-struct EventRow: View {
-    let event: Event
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            // Event image placeholder
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.blue.opacity(0.2))
-                .frame(width: 80, height: 80)
-                .overlay(
-                    Image(systemName: "photo")
-                        .foregroundColor(.blue)
-                )
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(event.title)
-                    .font(.headline)
-                    .lineLimit(2)
-                
-                Text(event.venue.name)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                
-                Text(event.formattedStartDate)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            Spacer()
-            
-            Image(systemName: "chevron.right")
-                .foregroundColor(.secondary)
-        }
-        .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(radius: 2)
-    }
-}
 

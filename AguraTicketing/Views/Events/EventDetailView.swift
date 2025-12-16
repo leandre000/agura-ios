@@ -19,69 +19,119 @@ struct EventDetailView: View {
     private let apiService = APIService.shared
     
     var body: some View {
-        ScrollView {
-            if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding()
-            } else if let eventDetail = eventDetail {
-                VStack(alignment: .leading, spacing: 20) {
-                    // Event image
-                    RoundedRectangle(cornerRadius: 0)
-                        .fill(Color.blue.opacity(0.2))
-                        .frame(height: 250)
-                        .overlay(
-                            Image(systemName: "photo")
-                                .font(.system(size: 60))
-                                .foregroundColor(.blue)
-                        )
-                    
-                    VStack(alignment: .leading, spacing: 16) {
-                        // Title
-                        Text(eventDetail.event.title)
-                            .font(.largeTitle)
-                            .fontWeight(.bold)
-                        
-                        // Date and venue
-                        VStack(alignment: .leading, spacing: 8) {
-                            Label(eventDetail.event.formattedStartDate, systemImage: "calendar")
-                            Label(eventDetail.event.venue.fullAddress, systemImage: "location")
-                        }
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                        
-                        // Description
-                        if let description = eventDetail.event.description {
-                            Text(description)
-                                .font(.body)
-                        }
-                        
-                        // Ticket categories
-                        if let categories = eventDetail.ticketCategories, !categories.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("Ticket Categories")
-                                    .font(.headline)
-                                
-                                ForEach(categories) { category in
-                                    TicketCategoryRow(category: category)
+        ZStack {
+            Theme.backgroundColor.ignoresSafeArea()
+            
+            ScrollView {
+                if isLoading {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(Theme.Spacing.xxl)
+                } else if let eventDetail = eventDetail {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Event image header
+                        ZStack(alignment: .topTrailing) {
+                            if let imageUrl = eventDetail.event.imageUrl, !imageUrl.isEmpty {
+                                AsyncImage(url: URL(string: imageUrl)) { image in
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } placeholder: {
+                                    Theme.primaryGradient
                                 }
+                            } else {
+                                Theme.primaryGradient
+                            }
+                            
+                            VStack {
+                                HStack {
+                                    Spacer()
+                                    Text(eventDetail.event.category.uppercased())
+                                        .font(Theme.Typography.caption)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, Theme.Spacing.sm)
+                                        .padding(.vertical, Theme.Spacing.xs)
+                                        .background(Theme.accentColor)
+                                        .cornerRadius(Theme.CornerRadius.small)
+                                        .padding(Theme.Spacing.md)
+                                }
+                                Spacer()
                             }
                         }
-                        
-                        // Buy tickets button
-                        Button(action: {
-                            showTicketPurchase = true
-                        }) {
-                            Text("Buy Tickets")
-                                .fontWeight(.semibold)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.blue)
-                                .foregroundColor(.white)
-                                .cornerRadius(10)
+                        .frame(height: 300)
+                        .clipped()
+                    
+                        // Content
+                        VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                            // Title and Info
+                            VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                                Text(eventDetail.event.title)
+                                    .font(Theme.Typography.largeTitle)
+                                    .foregroundColor(Theme.textPrimary)
+                                
+                                // Date and venue
+                                VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                                    HStack(spacing: Theme.Spacing.sm) {
+                                        Image(systemName: "calendar")
+                                            .foregroundColor(Theme.primaryColor)
+                                        Text(eventDetail.event.formattedStartDate)
+                                            .font(Theme.Typography.subheadline)
+                                            .foregroundColor(Theme.textSecondary)
+                                    }
+                                    
+                                    HStack(spacing: Theme.Spacing.sm) {
+                                        Image(systemName: "location.fill")
+                                            .foregroundColor(Theme.primaryColor)
+                                        Text(eventDetail.event.venue.fullAddress)
+                                            .font(Theme.Typography.subheadline)
+                                            .foregroundColor(Theme.textSecondary)
+                                    }
+                                }
+                            }
+                            .padding(Theme.Spacing.lg)
+                            
+                            // Description
+                            if let description = eventDetail.event.description {
+                                CardView {
+                                    VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                                        Text("About")
+                                            .font(Theme.Typography.headline)
+                                            .foregroundColor(Theme.textPrimary)
+                                        
+                                        Text(description)
+                                            .font(Theme.Typography.body)
+                                            .foregroundColor(Theme.textSecondary)
+                                    }
+                                }
+                                .padding(.horizontal, Theme.Spacing.md)
+                            }
+                            
+                            // Ticket categories
+                            if let categories = eventDetail.ticketCategories, !categories.isEmpty {
+                                VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                                    Text("Ticket Categories")
+                                        .font(Theme.Typography.title3)
+                                        .foregroundColor(Theme.textPrimary)
+                                        .padding(.horizontal, Theme.Spacing.md)
+                                    
+                                    ForEach(categories) { category in
+                                        TicketCategoryRow(category: category)
+                                            .padding(.horizontal, Theme.Spacing.md)
+                                    }
+                                }
+                            }
+                            
+                            // Buy tickets button
+                            PrimaryButton(
+                                title: "Buy Tickets",
+                                action: { showTicketPurchase = true }
+                            )
+                            .padding(.horizontal, Theme.Spacing.md)
+                            .padding(.bottom, Theme.Spacing.xl)
                         }
+                        .background(Theme.backgroundColor)
                     }
-                    .padding()
                 }
             } else if let errorMessage = errorMessage {
                 VStack(spacing: 16) {
@@ -132,30 +182,38 @@ struct TicketCategoryRow: View {
     let category: TicketCategory
     
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(category.name)
-                    .font(.headline)
-                if let description = category.description {
-                    Text(description)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+        CardView {
+            HStack {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(category.name)
+                        .font(Theme.Typography.headline)
+                        .foregroundColor(Theme.textPrimary)
+                    
+                    if let description = category.description {
+                        Text(description)
+                            .font(Theme.Typography.caption)
+                            .foregroundColor(Theme.textSecondary)
+                    }
+                }
+                
+                Spacer()
+                
+                VStack(alignment: .trailing, spacing: Theme.Spacing.xs) {
+                    Text("RWF \(Int(category.price))")
+                        .font(Theme.Typography.title3)
+                        .foregroundColor(Theme.primaryColor)
+                        .fontWeight(.bold)
+                    
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Image(systemName: "ticket.fill")
+                            .font(.system(size: 10))
+                        Text("\(category.availableQuantity) available")
+                            .font(Theme.Typography.caption)
+                    }
+                    .foregroundColor(Theme.textSecondary)
                 }
             }
-            
-            Spacer()
-            
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("RWF \(Int(category.price))")
-                    .font(.headline)
-                Text("\(category.availableQuantity) available")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(8)
     }
 }
 
