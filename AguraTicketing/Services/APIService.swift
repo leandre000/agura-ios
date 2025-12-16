@@ -13,11 +13,18 @@ class APIService {
     
     private let session: URLSession
     private var cancellables = Set<AnyCancellable>()
+    private let networkMonitor = NetworkMonitor.shared
     
     init() {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = APIConfiguration.timeoutInterval
         configuration.timeoutIntervalForResource = APIConfiguration.timeoutInterval
+        configuration.httpAdditionalHeaders = [
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "AGURA-Ticketing-iOS/1.0"
+        ]
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         self.session = URLSession(configuration: configuration)
     }
     
@@ -25,8 +32,15 @@ class APIService {
         endpoint: APIEndpoint,
         method: HTTPMethod = .get,
         body: Encodable? = nil,
-        headers: [String: String]? = nil
+        headers: [String: String]? = nil,
+        retryCount: Int = 2
     ) -> AnyPublisher<T, APIError> {
+        // Check network connectivity
+        guard networkMonitor.isConnected else {
+            return Fail(error: APIError.noConnection)
+                .eraseToAnyPublisher()
+        }
+        
         guard let url = endpoint.url else {
             return Fail(error: APIError.invalidURL)
                 .eraseToAnyPublisher()
@@ -35,6 +49,8 @@ class APIService {
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         
         // Add authorization header if token exists
         if let token = KeychainService.shared.getAccessToken() {
@@ -70,25 +86,60 @@ class APIService {
                 #endif
                 
                 guard (200...299).contains(httpResponse.statusCode) else {
-                    if httpResponse.statusCode == 401 {
-                        // Clear auth on 401
-                        KeychainService.shared.clearAll()
+                    // Handle specific error codes
+                    switch httpResponse.statusCode {
+                    case 401:
+                        // Clear auth on 401 and notify
+                        DispatchQueue.main.async {
+                            KeychainService.shared.clearAll()
+                            NotificationCenter.default.post(name: .userLoggedOut, object: nil)
+                        }
                         throw APIError.unauthorized
+                    case 403:
+                        throw APIError.forbidden
+                    case 404:
+                        throw APIError.notFound
+                    case 500...599:
+                        throw APIError.serverError(httpResponse.statusCode)
+                    default:
+                        throw APIError.httpError(httpResponse.statusCode)
                     }
-                    throw APIError.httpError(httpResponse.statusCode)
                 }
                 
                 return data
             }
             .decode(type: T.self, decoder: JSONDecoder.default)
-            .mapError { error -> APIError in
+            .retry(retryCount)
+            .catch { error -> AnyPublisher<T, APIError> in
+                // Convert URLError to APIError
+                if let urlError = error as? URLError {
+                    switch urlError.code {
+                    case .notConnectedToInternet, .networkConnectionLost:
+                        return Fail(error: APIError.noConnection)
+                            .eraseToAnyPublisher()
+                    case .timedOut:
+                        return Fail(error: APIError.timeout)
+                            .eraseToAnyPublisher()
+                    default:
+                        return Fail(error: APIError.networkError(urlError))
+                            .eraseToAnyPublisher()
+                    }
+                }
+                
+                // Handle APIError
                 if let apiError = error as? APIError {
-                    return apiError
+                    return Fail(error: apiError)
+                        .eraseToAnyPublisher()
                 }
+                
+                // Handle DecodingError
                 if error is DecodingError {
-                    return APIError.decodingError(error)
+                    return Fail(error: APIError.decodingError(error))
+                        .eraseToAnyPublisher()
                 }
-                return APIError.networkError(error)
+                
+                return Fail(error: APIError.networkError(error))
+                    .eraseToAnyPublisher()
             }
             .eraseToAnyPublisher()
     }
@@ -106,8 +157,13 @@ enum APIError: Error, LocalizedError {
     case invalidURL
     case invalidResponse
     case unauthorized
+    case forbidden
+    case notFound
     case httpError(Int)
+    case serverError(Int)
     case networkError(Error)
+    case noConnection
+    case timeout
     case decodingError(Error)
     case encodingError(Error)
     case unknown
@@ -115,21 +171,63 @@ enum APIError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "Invalid URL"
+            return "Invalid URL. Please check your connection settings."
         case .invalidResponse:
-            return "Invalid response from server"
+            return "Invalid response from server. Please try again."
         case .unauthorized:
-            return "Unauthorized. Please login again."
+            return "Your session has expired. Please login again."
+        case .forbidden:
+            return "You don't have permission to perform this action."
+        case .notFound:
+            return "The requested resource was not found."
         case .httpError(let code):
-            return "HTTP Error: \(code)"
+            return "Server error (Code: \(code)). Please try again later."
+        case .serverError(let code):
+            return "Server error (Code: \(code)). Our team has been notified."
         case .networkError(let error):
+            let nsError = error as NSError
+            if nsError.domain == NSURLErrorDomain {
+                switch nsError.code {
+                case NSURLErrorNotConnectedToInternet:
+                    return "No internet connection. Please check your network."
+                case NSURLErrorTimedOut:
+                    return "Request timed out. Please try again."
+                default:
+                    return "Network error: \(error.localizedDescription)"
+                }
+            }
             return "Network error: \(error.localizedDescription)"
+        case .noConnection:
+            return "No internet connection. Please check your network settings and try again."
+        case .timeout:
+            return "Request timed out. Please check your connection and try again."
         case .decodingError(let error):
+            #if DEBUG
             return "Failed to decode response: \(error.localizedDescription)"
+            #else
+            return "Unable to process server response. Please try again."
+            #endif
         case .encodingError(let error):
+            #if DEBUG
             return "Failed to encode request: \(error.localizedDescription)"
+            #else
+            return "Unable to process your request. Please try again."
+            #endif
         case .unknown:
-            return "Unknown error occurred"
+            return "An unexpected error occurred. Please try again."
+        }
+    }
+    
+    var recoverySuggestion: String? {
+        switch self {
+        case .noConnection, .timeout:
+            return "Check your internet connection and try again."
+        case .unauthorized:
+            return "Please login again to continue."
+        case .serverError:
+            return "The server is experiencing issues. Please try again in a few moments."
+        default:
+            return "Please try again. If the problem persists, contact support."
         }
     }
 }

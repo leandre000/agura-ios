@@ -20,6 +20,22 @@ class AuthenticationViewModel: ObservableObject {
     
     init() {
         checkAuthenticationStatus()
+        setupNotifications()
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    private func setupNotifications() {
+        NotificationCenter.default.addObserver(
+            forName: .userLoggedOut,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.isAuthenticated = false
+            self?.currentUser = nil
+        }
     }
     
     func checkAuthenticationStatus() {
@@ -43,6 +59,7 @@ class AuthenticationViewModel: ObservableObject {
                 receiveValue: { [weak self] response in
                     self?.isAuthenticated = true
                     self?.currentUser = response.user
+                    NotificationCenter.default.post(name: .userLoggedIn, object: nil)
                 }
             )
             .store(in: &cancellables)
@@ -72,6 +89,7 @@ class AuthenticationViewModel: ObservableObject {
                 receiveValue: { [weak self] response in
                     self?.isAuthenticated = true
                     self?.currentUser = response.user
+                    NotificationCenter.default.post(name: .userLoggedIn, object: nil)
                 }
             )
             .store(in: &cancellables)
@@ -81,6 +99,7 @@ class AuthenticationViewModel: ObservableObject {
         authService.logout()
         isAuthenticated = false
         currentUser = nil
+        NotificationCenter.default.post(name: .userLoggedOut, object: nil)
     }
 }
 

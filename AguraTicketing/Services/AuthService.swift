@@ -54,7 +54,30 @@ class AuthService {
     }
     
     func logout() {
+        // Optionally call logout endpoint before clearing
+        // For now, we just clear local storage
         keychainService.clearAll()
+    }
+    
+    func refreshToken() -> AnyPublisher<AuthResponse, APIError>? {
+        guard let refreshToken = keychainService.getRefreshToken() else {
+            return nil
+        }
+        
+        struct RefreshRequest: Codable {
+            let refreshToken: String
+        }
+        
+        let request = RefreshRequest(refreshToken: refreshToken)
+        return apiService.request(endpoint: .refreshToken, method: .post, body: request)
+            .handleEvents(receiveOutput: { [weak self] response in
+                self?.keychainService.saveAccessToken(response.accessToken)
+                if let newRefreshToken = response.refreshToken {
+                    self?.keychainService.saveRefreshToken(newRefreshToken)
+                }
+                self?.keychainService.saveUser(response.user)
+            })
+            .eraseToAnyPublisher()
     }
     
     func isAuthenticated() -> Bool {
