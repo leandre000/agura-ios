@@ -184,8 +184,8 @@ struct TicketPurchaseView: View {
                                         isDisabled: selectedCategory == nil || quantity < 1
                                     )
                                     
-                                    if selectedCategory != nil {
-                                        Text("Total: RWF \(Int((selectedCategory?.price ?? 0) * Double(quantity)))")
+                                    if let category = selectedCategory {
+                                        Text("Total: RWF \(Int(category.price * Double(quantity)))")
                                             .font(Theme.Typography.title3)
                                             .foregroundColor(Theme.primaryColor)
                                             .fontWeight(.bold)
