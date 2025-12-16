@@ -3,72 +3,74 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  ViewModel for managing authentication state and user session
 //
 
 import Foundation
 import Combine
 import SwiftUI
 
-class AuthenticationViewModel: ObservableObject {
+/// ViewModel for authentication flow following MVVM pattern
+class AuthenticationViewModel: BaseViewModel {
     @Published var isAuthenticated = false
     @Published var currentUser: User?
-    @Published var isLoading = false
-    @Published var errorMessage: String?
     
     private let authService = AuthService.shared
-    private var cancellables = Set<AnyCancellable>()
+    private var notificationObserver: NSObjectProtocol?
     
     init() {
+        super.init()
         checkAuthenticationStatus()
         setupNotifications()
     }
     
     deinit {
-        NotificationCenter.default.removeObserver(self)
+        if let observer = notificationObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
     
+    /// Sets up notification observers for auth state changes
     private func setupNotifications() {
-        NotificationCenter.default.addObserver(
+        notificationObserver = NotificationCenter.default.addObserver(
             forName: .userLoggedOut,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.isAuthenticated = false
-            self?.currentUser = nil
+            self?.handleLogout()
         }
     }
     
+    /// Checks if user is currently authenticated
     func checkAuthenticationStatus() {
         isAuthenticated = authService.isAuthenticated()
         currentUser = authService.getCurrentUser()
     }
     
+    /// Authenticates user with email/phone and password
+    /// - Parameters:
+    ///   - email: User email (optional if using phone)
+    ///   - phone: User phone (optional if using email)
+    ///   - password: User password
     func login(email: String?, phone: String?, password: String) {
-        isLoading = true
-        errorMessage = nil
-        
         authService.login(email: email, phone: phone, password: password)
-            .receive(on: DispatchQueue.main)
-            .sink(
-                receiveCompletion: { [weak self] completion in
-                    self?.isLoading = false
-                    if case .failure(let error) = completion {
-                        self?.errorMessage = error.errorDescription
-                    }
+            .subscribe(
+                viewModel: self,
+                onSuccess: { [weak self] response in
+                    self?.handleAuthSuccess(response)
                 },
-                receiveValue: { [weak self] response in
-                    self?.isAuthenticated = true
-                    self?.currentUser = response.user
-                    NotificationCenter.default.post(name: .userLoggedIn, object: nil)
-                }
+                cancellables: &cancellables
             )
-            .store(in: &cancellables)
     }
     
+    /// Registers a new user account
+    /// - Parameters:
+    ///   - email: User email (optional if using phone)
+    ///   - phone: User phone (optional if using email)
+    ///   - password: User password
+    ///   - firstName: User first name
+    ///   - lastName: User last name
     func register(email: String?, phone: String?, password: String, firstName: String, lastName: String) {
-        isLoading = true
-        errorMessage = nil
-        
         let request = RegisterRequest(
             email: email,
             phone: phone,
@@ -78,28 +80,34 @@ class AuthenticationViewModel: ObservableObject {
         )
         
         authService.register(request)
-            .receive(on: DispatchQueue.main)
-            .sink(
-                receiveCompletion: { [weak self] completion in
-                    self?.isLoading = false
-                    if case .failure(let error) = completion {
-                        self?.errorMessage = error.errorDescription
-                    }
+            .subscribe(
+                viewModel: self,
+                onSuccess: { [weak self] response in
+                    self?.handleAuthSuccess(response)
                 },
-                receiveValue: { [weak self] response in
-                    self?.isAuthenticated = true
-                    self?.currentUser = response.user
-                    NotificationCenter.default.post(name: .userLoggedIn, object: nil)
-                }
+                cancellables: &cancellables
             )
-            .store(in: &cancellables)
     }
     
+    /// Logs out the current user and clears all session data
     func logout() {
         authService.logout()
+        handleLogout()
+    }
+    
+    // MARK: - Private Helpers
+    
+    /// Handles successful authentication
+    private func handleAuthSuccess(_ response: AuthResponse) {
+        isAuthenticated = true
+        currentUser = response.user
+        NotificationCenter.default.post(name: .userLoggedIn, object: nil)
+    }
+    
+    /// Handles logout state changes
+    private func handleLogout() {
         isAuthenticated = false
         currentUser = nil
-        NotificationCenter.default.post(name: .userLoggedOut, object: nil)
     }
 }
 

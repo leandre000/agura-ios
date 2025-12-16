@@ -3,20 +3,23 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  View displaying detailed information about a specific event
 //
 
 import SwiftUI
 import Combine
 
+/// View for displaying event details with ticket categories and purchase option
 struct EventDetailView: View {
     let eventId: String
+    
     @State private var eventDetail: EventDetail?
     @State private var isLoading = true
     @State private var errorMessage: String?
     @State private var showTicketPurchase = false
-    private var cancellables = Set<AnyCancellable>()
+    @State private var cancellables = Set<AnyCancellable>()
     
-    private let apiService = APIService.shared
+    private let eventService = EventService.shared
     
     var body: some View {
         ZStack {
@@ -24,9 +27,7 @@ struct EventDetailView: View {
             
             ScrollView {
                 if isLoading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(Theme.Spacing.xxl)
+                    LoadingStateView()
                 } else if let eventDetail = eventDetail {
                     VStack(alignment: .leading, spacing: 0) {
                         // Event image header
@@ -150,6 +151,10 @@ struct EventDetailView: View {
         .onAppear {
             fetchEventDetails()
         }
+        .errorAlert(
+            errorMessage: $errorMessage,
+            onRetry: { fetchEventDetails() }
+        )
         .sheet(isPresented: $showTicketPurchase) {
             if let eventDetail = eventDetail {
                 TicketPurchaseView(event: eventDetail.event, ticketCategories: eventDetail.ticketCategories ?? [])
@@ -157,21 +162,19 @@ struct EventDetailView: View {
         }
     }
     
+    /// Fetches event details from the API
     private func fetchEventDetails() {
-        isLoading = true
-        errorMessage = nil
-        
-        EventService.shared.fetchEventDetail(id: eventId)
+        eventService.fetchEventDetail(id: eventId)
             .receive(on: DispatchQueue.main)
             .sink(
-                receiveCompletion: { completion in
-                    isLoading = false
+                receiveCompletion: { [weak self] completion in
+                    self?.isLoading = false
                     if case .failure(let error) = completion {
-                        errorMessage = error.errorDescription
+                        self?.errorMessage = error.errorDescription
                     }
                 },
-                receiveValue: { detail in
-                    eventDetail = detail
+                receiveValue: { [weak self] detail in
+                    self?.eventDetail = detail
                 }
             )
             .store(in: &cancellables)

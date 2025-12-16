@@ -3,11 +3,15 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  Core networking service handling all API requests with error handling and retry logic
 //
 
 import Foundation
 import Combine
 
+/// Central API service for making HTTP requests to the backend
+/// Handles authentication, error mapping, retry logic, and network monitoring
+/// Follows singleton pattern for consistent configuration across the app
 class APIService {
     static let shared = APIService()
     
@@ -15,6 +19,8 @@ class APIService {
     private var cancellables = Set<AnyCancellable>()
     private let networkMonitor = NetworkMonitor.shared
     
+    /// Initializes the API service with configured URLSession
+    /// Sets up timeout, headers, and cache policy
     init() {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = APIConfiguration.timeoutInterval
@@ -28,6 +34,14 @@ class APIService {
         self.session = URLSession(configuration: configuration)
     }
     
+    /// Makes an API request with automatic error handling and retry logic
+    /// - Parameters:
+    ///   - endpoint: API endpoint to call
+    ///   - method: HTTP method (GET, POST, PUT, DELETE)
+    ///   - body: Encodable request body (optional)
+    ///   - headers: Additional HTTP headers (optional)
+    ///   - retryCount: Number of retry attempts for network errors (default: 2)
+    /// - Returns: Publisher emitting decoded response or APIError
     func request<T: Decodable>(
         endpoint: APIEndpoint,
         method: HTTPMethod = .get,

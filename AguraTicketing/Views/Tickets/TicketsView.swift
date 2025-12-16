@@ -9,7 +9,6 @@ import SwiftUI
 
 struct TicketsView: View {
     @StateObject private var viewModel = TicketsViewModel()
-    @State private var showError = false
     
     var body: some View {
         NavigationView {
@@ -18,31 +17,13 @@ struct TicketsView: View {
                 
                 Group {
                     if viewModel.isLoading {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        LoadingStateView()
                     } else if viewModel.tickets.isEmpty {
-                        VStack(spacing: Theme.Spacing.lg) {
-                            ZStack {
-                                Circle()
-                                    .fill(Theme.primaryColor.opacity(0.1))
-                                    .frame(width: 120, height: 120)
-                                
-                                Image(systemName: "ticket")
-                                    .font(.system(size: 50))
-                                    .foregroundColor(Theme.primaryColor)
-                            }
-                            
-                            Text("No tickets yet")
-                                .font(Theme.Typography.title2)
-                                .foregroundColor(Theme.textPrimary)
-                            
-                            Text("Purchase tickets to see them here")
-                                .font(Theme.Typography.subheadline)
-                                .foregroundColor(Theme.textSecondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(Theme.Spacing.xl)
+                        EmptyStateView(
+                            icon: "ticket",
+                            title: "No tickets yet",
+                            message: "Purchase tickets to see them here"
+                        )
                     } else {
                         ScrollView {
                             LazyVStack(spacing: Theme.Spacing.md) {
@@ -62,24 +43,10 @@ struct TicketsView: View {
             .onAppear {
                 viewModel.fetchTickets()
             }
-            .onChange(of: viewModel.errorMessage) { errorMessage in
-                if errorMessage != nil {
-                    showError = true
-                }
-            }
-            .alert("Error", isPresented: $showError) {
-                Button("OK") {
-                    viewModel.errorMessage = nil
-                }
-                Button("Retry") {
-                    viewModel.errorMessage = nil
-                    viewModel.fetchTickets()
-                }
-            } message: {
-                if let error = viewModel.errorMessage {
-                    Text(error)
-                }
-            }
+            .errorAlert(
+                errorMessage: $viewModel.errorMessage,
+                onRetry: { viewModel.fetchTickets() }
+            )
         }
     }
 }

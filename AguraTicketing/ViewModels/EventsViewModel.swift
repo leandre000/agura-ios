@@ -3,58 +3,51 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  ViewModel for managing events data and state
 //
 
 import Foundation
 import Combine
 import SwiftUI
 
-class EventsViewModel: ObservableObject {
+/// ViewModel for events screen following MVVM pattern
+class EventsViewModel: BaseViewModel {
     @Published var events: [Event] = []
-    @Published var isLoading = false
-    @Published var errorMessage: String?
     @Published var searchText = ""
     
-    private let apiService = APIService.shared
-    private var cancellables = Set<AnyCancellable>()
+    private let eventService = EventService.shared
     
+    /// Fetches all events from the API
     func fetchEvents() {
-        isLoading = true
-        errorMessage = nil
-        
-        EventService.shared.fetchEvents()
-            .receive(on: DispatchQueue.main)
-            .sink(
-                receiveCompletion: { [weak self] completion in
-                    self?.isLoading = false
-                    if case .failure(let error) = completion {
-                        self?.errorMessage = error.errorDescription
-                    }
-                },
-                receiveValue: { [weak self] events in
+        eventService.fetchEvents()
+            .subscribe(
+                viewModel: self,
+                onSuccess: { [weak self] events in
                     self?.events = events
-                }
+                },
+                cancellables: &cancellables
             )
-            .store(in: &cancellables)
     }
     
+    /// Searches events by query string
+    /// Currently filters locally, can be extended to use API search endpoint
+    /// - Parameter query: Search query string
     func searchEvents(query: String) {
-        isLoading = true
-        errorMessage = nil
-        
-        // Note: This would need to be implemented with query parameters
-        // For now, we'll filter locally
+        // TODO: Implement API-based search when endpoint is available
+        // For now, we filter locally using filteredEvents computed property
         fetchEvents()
     }
     
+    /// Filtered events based on search text
+    /// Filters by title, category, or venue name
     var filteredEvents: [Event] {
-        if searchText.isEmpty {
-            return events
-        }
+        guard !searchText.isEmpty else { return events }
+        
+        let query = searchText.lowercased()
         return events.filter { event in
-            event.title.localizedCaseInsensitiveContains(searchText) ||
-            event.category.localizedCaseInsensitiveContains(searchText) ||
-            event.venue.name.localizedCaseInsensitiveContains(searchText)
+            event.title.lowercased().contains(query) ||
+            event.category.lowercased().contains(query) ||
+            event.venue.name.lowercased().contains(query)
         }
     }
 }

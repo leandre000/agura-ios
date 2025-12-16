@@ -3,21 +3,31 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  Central configuration for API endpoints and base URLs
 //
 
 import Foundation
 
+/// API configuration constants
+/// Centralized location for all API-related configuration
 struct APIConfiguration {
+    /// Base URL for the API server
     static let baseURL = "https://agura-ticketing-backend.onrender.com"
+    
+    /// API version path
     static let apiVersion = "api"
     
+    /// Complete API base URL combining base URL and version
     static var apiBaseURL: String {
         return "\(baseURL)/\(apiVersion)"
     }
     
+    /// Request timeout interval in seconds
     static let timeoutInterval: TimeInterval = 30.0
 }
 
+/// Enum representing all available API endpoints
+/// Provides type-safe endpoint definitions with path generation
 enum APIEndpoint {
     // Authentication
     case login

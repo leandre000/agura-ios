@@ -33,30 +33,13 @@ struct EventsView: View {
                     
                     // Events list
                     if viewModel.isLoading {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        LoadingStateView()
                     } else if viewModel.filteredEvents.isEmpty {
-                        VStack(spacing: Theme.Spacing.lg) {
-                            ZStack {
-                                Circle()
-                                    .fill(Theme.primaryColor.opacity(0.1))
-                                    .frame(width: 120, height: 120)
-                                
-                                Image(systemName: "calendar.badge.exclamationmark")
-                                    .font(.system(size: 50))
-                                    .foregroundColor(Theme.primaryColor)
-                            }
-                            
-                            Text("No events found")
-                                .font(Theme.Typography.title2)
-                                .foregroundColor(Theme.textPrimary)
-                            
-                            Text("Try adjusting your search")
-                                .font(Theme.Typography.subheadline)
-                                .foregroundColor(Theme.textSecondary)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(Theme.Spacing.xl)
+                        EmptyStateView(
+                            icon: "calendar.badge.exclamationmark",
+                            title: "No events found",
+                            message: "Try adjusting your search or check back later"
+                        )
                     } else {
                         ScrollView {
                             LazyVStack(spacing: Theme.Spacing.md) {

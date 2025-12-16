@@ -3,6 +3,7 @@
 //  AguraTicketing
 //
 //  Created on 01/01/2025.
+//  View displaying ticket details with QR code for entry
 //
 
 import SwiftUI
@@ -10,10 +11,14 @@ import CoreImage
 import CoreImage.CIFilterBuiltins
 import Combine
 
+/// View for displaying ticket details including QR code for event entry
 struct TicketDetailView: View {
     let ticket: Ticket
+    
     @State private var qrCodeImage: UIImage?
     @State private var cancellables = Set<AnyCancellable>()
+    
+    private let ticketService = TicketService.shared
     
     var body: some View {
         ZStack {
@@ -138,28 +143,27 @@ struct TicketDetailView: View {
         }
     }
     
+    /// Fetches QR code from API, falls back to local generation if API fails
     private func fetchQRCode() {
-        // Try to fetch QR code from API first
-        var localCancellables = Set<AnyCancellable>()
-        TicketService.shared.fetchTicketQRCode(id: ticket.id)
+        ticketService.fetchTicketQRCode(id: ticket.id)
             .receive(on: DispatchQueue.main)
             .sink(
-                receiveCompletion: { completion in
+                receiveCompletion: { [weak self] completion in
                     if case .failure(_) = completion {
                         // Fallback to generating QR code from ticket ID
-                        generateQRCode(from: ticket.id)
+                        self?.generateQRCode(from: self?.ticket.id ?? "")
                     }
                 },
                 receiveValue: { [weak self] qrCodeString in
                     self?.generateQRCode(from: qrCodeString)
                 }
             )
-            .store(in: &localCancellables)
-        cancellables = localCancellables
+            .store(in: &cancellables)
     }
     
+    /// Generates QR code image from a string using CoreImage
+    /// - Parameter string: String to encode in QR code
     private func generateQRCode(from string: String) {
-        // Simple QR code generation using CoreImage
         guard let data = string.data(using: .utf8),
               let filter = CIFilter(name: "CIQRCodeGenerator") else {
             return
@@ -167,13 +171,14 @@ struct TicketDetailView: View {
         
         filter.setValue(data, forKey: "inputMessage")
         
-        if let outputImage = filter.outputImage {
-            let transform = CGAffineTransform(scaleX: 10, y: 10)
-            let scaledImage = outputImage.transformed(by: transform)
-            let context = CIContext()
-            if let cgImage = context.createCGImage(scaledImage, from: scaledImage.extent) {
-                qrCodeImage = UIImage(cgImage: cgImage)
-            }
+        guard let outputImage = filter.outputImage else { return }
+        
+        let transform = CGAffineTransform(scaleX: 10, y: 10)
+        let scaledImage = outputImage.transformed(by: transform)
+        let context = CIContext()
+        
+        if let cgImage = context.createCGImage(scaledImage, from: scaledImage.extent) {
+            qrCodeImage = UIImage(cgImage: cgImage)
         }
     }
 }

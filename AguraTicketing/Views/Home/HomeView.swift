@@ -10,7 +10,6 @@ import SwiftUI
 struct HomeView: View {
     @StateObject private var viewModel = EventsViewModel()
     @EnvironmentObject var authViewModel: AuthenticationViewModel
-    @State private var showError = false
     
     var body: some View {
         NavigationView {
@@ -67,20 +66,13 @@ struct HomeView: View {
                             .padding(.horizontal, Theme.Spacing.md)
                             
                             if viewModel.isLoading {
-                                ProgressView()
-                                    .frame(maxWidth: .infinity)
-                                    .padding(Theme.Spacing.xxl)
+                                LoadingStateView()
                             } else if viewModel.filteredEvents.isEmpty {
-                                VStack(spacing: Theme.Spacing.md) {
-                                    Image(systemName: "calendar.badge.exclamationmark")
-                                        .font(.system(size: 50))
-                                        .foregroundColor(Theme.textTertiary)
-                                    Text("No events available")
-                                        .font(Theme.Typography.subheadline)
-                                        .foregroundColor(Theme.textSecondary)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(Theme.Spacing.xxl)
+                                EmptyStateView(
+                                    icon: "calendar.badge.exclamationmark",
+                                    title: "No events available",
+                                    message: "Check back later for new events"
+                                )
                             } else {
                                 ScrollView(.horizontal, showsIndicators: false) {
                                     HStack(spacing: Theme.Spacing.md) {
@@ -123,24 +115,10 @@ struct HomeView: View {
             .onAppear {
                 viewModel.fetchEvents()
             }
-            .onChange(of: viewModel.errorMessage) { errorMessage in
-                if errorMessage != nil {
-                    showError = true
-                }
-            }
-            .alert("Error", isPresented: $showError) {
-                Button("OK") {
-                    viewModel.errorMessage = nil
-                }
-                Button("Retry") {
-                    viewModel.errorMessage = nil
-                    viewModel.fetchEvents()
-                }
-            } message: {
-                if let error = viewModel.errorMessage {
-                    Text(error)
-                }
-            }
+            .errorAlert(
+                errorMessage: $viewModel.errorMessage,
+                onRetry: { viewModel.fetchEvents() }
+            )
         }
     }
 }
