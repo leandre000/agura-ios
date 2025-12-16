@@ -108,8 +108,8 @@ class APIService {
                 
                 return data
             }
-            .decode(type: T.self, decoder: JSONDecoder.default)
             .retry(retryCount)
+            .decode(type: T.self, decoder: JSONDecoder.default)
             .catch { error -> AnyPublisher<T, APIError> in
                 // Convert URLError to APIError
                 if let urlError = error as? URLError {
