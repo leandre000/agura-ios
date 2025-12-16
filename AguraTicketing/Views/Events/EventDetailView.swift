@@ -124,26 +124,34 @@ struct EventDetailView: View {
                             }
                             
                             // Buy tickets button
-                            PrimaryButton(
-                                title: "Buy Tickets",
-                                action: { showTicketPurchase = true }
-                            )
-                            .padding(.horizontal, Theme.Spacing.md)
-                            .padding(.bottom, Theme.Spacing.xl)
+                            if let categories = eventDetail.ticketCategories, !categories.isEmpty {
+                                PrimaryButton(
+                                    title: "Buy Tickets",
+                                    action: { showTicketPurchase = true }
+                                )
+                                .padding(.horizontal, Theme.Spacing.md)
+                                .padding(.bottom, Theme.Spacing.xl)
+                            } else {
+                                CardView {
+                                    Text("Tickets not available yet")
+                                        .font(Theme.Typography.subheadline)
+                                        .foregroundColor(Theme.textSecondary)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, Theme.Spacing.sm)
+                                }
+                                .padding(.horizontal, Theme.Spacing.md)
+                                .padding(.bottom, Theme.Spacing.xl)
+                            }
                         }
                         .background(Theme.backgroundColor)
                     }
                 }
-            } else if let errorMessage = errorMessage {
-                VStack(spacing: 16) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 50))
-                        .foregroundColor(.red)
-                    Text(errorMessage)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding()
+            } else if errorMessage != nil {
+                EmptyStateView(
+                    icon: "exclamationmark.triangle.fill",
+                    title: "Unable to load event",
+                    message: errorMessage ?? "Please try again later"
+                )
             }
         }
         .navigationTitle("Event Details")

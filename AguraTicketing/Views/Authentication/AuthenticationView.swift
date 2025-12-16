@@ -149,16 +149,19 @@ struct AuthenticationView: View {
                     
                     // Error message
                     if let errorMessage = authViewModel.errorMessage {
-                        HStack {
+                        HStack(spacing: Theme.Spacing.sm) {
                             Image(systemName: "exclamationmark.circle.fill")
+                                .font(.system(size: 18))
                             Text(errorMessage)
+                                .font(Theme.Typography.subheadline)
                         }
-                        .font(Theme.Typography.subheadline)
                         .foregroundColor(Theme.errorColor)
                         .padding(Theme.Spacing.md)
+                        .frame(maxWidth: .infinity)
                         .background(Theme.errorColor.opacity(0.1))
                         .cornerRadius(Theme.CornerRadius.medium)
                         .padding(.horizontal, Theme.Spacing.md)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                     }
                     
                     // Submit button
@@ -166,9 +169,10 @@ struct AuthenticationView: View {
                         title: isLoginMode ? "Login" : "Create Account",
                         action: handleSubmit,
                         isLoading: authViewModel.isLoading,
-                        isDisabled: !isFormValid
+                        isDisabled: !isFormValid || authViewModel.isLoading
                     )
                     .padding(.horizontal, Theme.Spacing.md)
+                    .animation(.easeInOut, value: isFormValid)
                     
                     // Divider
                     HStack {

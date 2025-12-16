@@ -14,25 +14,25 @@ struct MainTabView: View {
         TabView(selection: $selectedTab) {
             HomeView()
                 .tabItem {
-                    Label("Home", systemImage: selectedTab == 0 ? "house.fill" : "house")
+                    Label("Home", systemImage: "house.fill")
                 }
                 .tag(0)
             
             EventsView()
                 .tabItem {
-                    Label("Events", systemImage: selectedTab == 1 ? "calendar" : "calendar")
+                    Label("Events", systemImage: "calendar.fill")
                 }
                 .tag(1)
             
             TicketsView()
                 .tabItem {
-                    Label("Tickets", systemImage: selectedTab == 2 ? "ticket.fill" : "ticket")
+                    Label("Tickets", systemImage: "ticket.fill")
                 }
                 .tag(2)
             
             ProfileView()
                 .tabItem {
-                    Label("Profile", systemImage: selectedTab == 3 ? "person.fill" : "person")
+                    Label("Profile", systemImage: "person.fill")
                 }
                 .tag(3)
         }

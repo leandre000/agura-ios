@@ -16,6 +16,7 @@ struct TicketDetailView: View {
     let ticket: Ticket
     
     @State private var qrCodeImage: UIImage?
+    @State private var isLoadingQR = true
     @State private var cancellables = Set<AnyCancellable>()
     
     private let ticketService = TicketService.shared
@@ -86,7 +87,10 @@ struct TicketDetailView: View {
                                 .font(Theme.Typography.headline)
                                 .foregroundColor(Theme.textPrimary)
                             
-                            if let qrCodeImage = qrCodeImage {
+                            if isLoadingQR {
+                                ProgressView()
+                                    .frame(width: 250, height: 250)
+                            } else if let qrCodeImage = qrCodeImage {
                                 Image(uiImage: qrCodeImage)
                                     .resizable()
                                     .interpolation(.none)
@@ -96,9 +100,17 @@ struct TicketDetailView: View {
                                     .background(Color.white)
                                     .cornerRadius(Theme.CornerRadius.medium)
                                     .shadow(color: Theme.cardShadow, radius: 8, x: 0, y: 4)
+                                    .transition(.scale.combined(with: .opacity))
                             } else {
-                                ProgressView()
-                                    .frame(height: 250)
+                                VStack(spacing: Theme.Spacing.sm) {
+                                    Image(systemName: "qrcode")
+                                        .font(.system(size: 50))
+                                        .foregroundColor(Theme.textTertiary)
+                                    Text("QR Code unavailable")
+                                        .font(Theme.Typography.caption)
+                                        .foregroundColor(Theme.textSecondary)
+                                }
+                                .frame(width: 250, height: 250)
                             }
                             
                             Text("Show this QR code at the venue")
@@ -118,12 +130,20 @@ struct TicketDetailView: View {
                             
                             ForEach(ticketNames) { ticketName in
                                 CardView {
-                                    HStack {
-                                        Image(systemName: "person.fill")
-                                            .foregroundColor(Theme.primaryColor)
+                                    HStack(spacing: Theme.Spacing.md) {
+                                        ZStack {
+                                            Circle()
+                                                .fill(Theme.primaryColor.opacity(0.1))
+                                                .frame(width: 40, height: 40)
+                                            Image(systemName: "person.fill")
+                                                .foregroundColor(Theme.primaryColor)
+                                                .font(.system(size: 18))
+                                        }
+                                        
                                         Text(ticketName.name)
                                             .font(Theme.Typography.body)
                                             .foregroundColor(Theme.textPrimary)
+                                        
                                         Spacer()
                                     }
                                 }
@@ -145,6 +165,7 @@ struct TicketDetailView: View {
     
     /// Fetches QR code from API, falls back to local generation if API fails
     private func fetchQRCode() {
+        isLoadingQR = true
         ticketService.fetchTicketQRCode(id: ticket.id)
             .receive(on: DispatchQueue.main)
             .sink(
@@ -153,9 +174,11 @@ struct TicketDetailView: View {
                         // Fallback to generating QR code from ticket ID
                         self?.generateQRCode(from: self?.ticket.id ?? "")
                     }
+                    self?.isLoadingQR = false
                 },
                 receiveValue: { [weak self] qrCodeString in
                     self?.generateQRCode(from: qrCodeString)
+                    self?.isLoadingQR = false
                 }
             )
             .store(in: &cancellables)
@@ -166,12 +189,16 @@ struct TicketDetailView: View {
     private func generateQRCode(from string: String) {
         guard let data = string.data(using: .utf8),
               let filter = CIFilter(name: "CIQRCodeGenerator") else {
+            isLoadingQR = false
             return
         }
         
         filter.setValue(data, forKey: "inputMessage")
         
-        guard let outputImage = filter.outputImage else { return }
+        guard let outputImage = filter.outputImage else {
+            isLoadingQR = false
+            return
+        }
         
         let transform = CGAffineTransform(scaleX: 10, y: 10)
         let scaledImage = outputImage.transformed(by: transform)
@@ -180,6 +207,7 @@ struct TicketDetailView: View {
         if let cgImage = context.createCGImage(scaledImage, from: scaledImage.extent) {
             qrCodeImage = UIImage(cgImage: cgImage)
         }
+        isLoadingQR = false
     }
 }
 

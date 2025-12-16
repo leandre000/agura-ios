@@ -22,6 +22,7 @@ struct TicketPurchaseView: View {
     @State private var showPaymentDetails = false
     @State private var isProcessing = false
     @State private var errorMessage: String?
+    @State private var showSuccess = false
     @State private var cancellables = Set<AnyCancellable>()
     
     @Environment(\.dismiss) var dismiss
@@ -116,24 +117,43 @@ struct TicketPurchaseView: View {
                                             .foregroundColor(Theme.textPrimary)
                                         
                                         HStack {
-                                            Stepper("", value: $quantity, in: 1...(selectedCategory?.maxQuantityPerPurchase ?? 10))
+                                            Button(action: {
+                                                if quantity > 1 {
+                                                    withAnimation {
+                                                        quantity -= 1
+                                                    }
+                                                }
+                                            }) {
+                                                Image(systemName: "minus.circle.fill")
+                                                    .font(.system(size: 28))
+                                                    .foregroundColor(quantity > 1 ? Theme.primaryColor : Theme.textTertiary)
+                                            }
+                                            .disabled(quantity <= 1)
+                                            
+                                            Text("\(quantity)")
+                                                .font(Theme.Typography.title2)
+                                                .foregroundColor(Theme.textPrimary)
+                                                .fontWeight(.semibold)
+                                                .frame(minWidth: 50)
+                                            
+                                            Button(action: {
+                                                if quantity < (selectedCategory?.maxQuantityPerPurchase ?? 10) {
+                                                    withAnimation {
+                                                        quantity += 1
+                                                    }
+                                                }
+                                            }) {
+                                                Image(systemName: "plus.circle.fill")
+                                                    .font(.system(size: 28))
+                                                    .foregroundColor(quantity < (selectedCategory?.maxQuantityPerPurchase ?? 10) ? Theme.primaryColor : Theme.textTertiary)
+                                            }
+                                            .disabled(quantity >= (selectedCategory?.maxQuantityPerPurchase ?? 10))
+                                            
+                                            Spacer()
+                                            
                                             Text("\(quantity) ticket(s)")
                                                 .font(Theme.Typography.body)
-                                                .foregroundColor(Theme.textPrimary)
-                                        }
-                                        
-                                        Divider()
-                                            .background(Theme.secondaryBackground)
-                                        
-                                        HStack {
-                                            Text("Total:")
-                                                .font(Theme.Typography.body)
                                                 .foregroundColor(Theme.textSecondary)
-                                            Spacer()
-                                            Text("RWF \(Int((selectedCategory?.price ?? 0) * Double(quantity)))")
-                                                .font(Theme.Typography.title2)
-                                                .foregroundColor(Theme.primaryColor)
-                                                .fontWeight(.bold)
                                         }
                                     }
                                 }
@@ -156,12 +176,21 @@ struct TicketPurchaseView: View {
                                 .padding(.horizontal, Theme.Spacing.md)
                                 
                                 // Purchase button
-                                PrimaryButton(
-                                    title: "Purchase Tickets",
-                                    action: handlePurchase,
-                                    isLoading: isProcessing,
-                                    isDisabled: selectedCategory == nil
-                                )
+                                VStack(spacing: Theme.Spacing.sm) {
+                                    PrimaryButton(
+                                        title: "Purchase Tickets",
+                                        action: handlePurchase,
+                                        isLoading: isProcessing,
+                                        isDisabled: selectedCategory == nil || quantity < 1
+                                    )
+                                    
+                                    if selectedCategory != nil {
+                                        Text("Total: RWF \(Int((selectedCategory?.price ?? 0) * Double(quantity)))")
+                                            .font(Theme.Typography.title3)
+                                            .foregroundColor(Theme.primaryColor)
+                                            .fontWeight(.bold)
+                                    }
+                                }
                                 .padding(.horizontal, Theme.Spacing.md)
                                 .padding(.bottom, Theme.Spacing.xl)
                             }
@@ -184,6 +213,35 @@ struct TicketPurchaseView: View {
                     get: { errorMessage },
                     set: { errorMessage = $0 }
                 )
+            )
+            .overlay(
+                Group {
+                    if showSuccess {
+                        ZStack {
+                            Color.black.opacity(0.4)
+                                .ignoresSafeArea()
+                            
+                            VStack(spacing: Theme.Spacing.md) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 60))
+                                    .foregroundColor(Theme.successColor)
+                                
+                                Text("Purchase Successful!")
+                                    .font(Theme.Typography.title2)
+                                    .foregroundColor(Theme.textPrimary)
+                                
+                                Text("Your tickets have been purchased")
+                                    .font(Theme.Typography.subheadline)
+                                    .foregroundColor(Theme.textSecondary)
+                            }
+                            .padding(Theme.Spacing.xl)
+                            .background(Theme.cardBackground)
+                            .cornerRadius(Theme.CornerRadius.xlarge)
+                            .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 10)
+                            .padding(Theme.Spacing.xl)
+                        }
+                    }
+                }
             )
         }
     }
@@ -215,8 +273,12 @@ struct TicketPurchaseView: View {
                         self?.errorMessage = error.errorDescription
                     }
                 },
-                receiveValue: { [weak self] _ in
-                    self?.dismiss()
+                receiveValue: { [weak self] ticket in
+                    self?.showSuccess = true
+                    // Dismiss after showing success
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        self?.dismiss()
+                    }
                 }
             )
             .store(in: &cancellables)

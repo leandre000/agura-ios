@@ -59,6 +59,10 @@ struct EventsView: View {
             .onAppear {
                 viewModel.fetchEvents()
             }
+            .errorAlert(
+                errorMessage: $viewModel.errorMessage,
+                onRetry: { viewModel.fetchEvents() }
+            )
         }
     }
 }
