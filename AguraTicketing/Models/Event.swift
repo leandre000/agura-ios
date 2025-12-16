@@ -28,34 +28,45 @@ struct Event: Codable, Identifiable {
     }
     
     private func formatDate(_ dateString: String) -> String {
-        // Try multiple date formats
-        let formatters = [
-            ISO8601DateFormatter(),
-            {
-                let f = DateFormatter()
-                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"
-                f.timeZone = TimeZone(secondsFromGMT: 0)
-                return f
-            }(),
-            {
-                let f = DateFormatter()
-                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
-                f.timeZone = TimeZone(secondsFromGMT: 0)
-                return f
-            }()
+        // Try ISO8601 first with fractional seconds
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = isoFormatter.date(from: dateString) {
+            return formatDateForDisplay(date)
+        }
+        
+        // Try ISO8601 without fractional seconds
+        isoFormatter.formatOptions = [.withInternetDateTime]
+        if let date = isoFormatter.date(from: dateString) {
+            return formatDateForDisplay(date)
+        }
+        
+        // Try custom formats
+        let customFormats = [
+            "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd HH:mm:ss"
         ]
         
-        for formatter in formatters {
-            if let date = (formatter as? ISO8601DateFormatter)?.date(from: dateString) ?? 
-                          (formatter as? DateFormatter)?.date(from: dateString) {
-                let displayFormatter = DateFormatter()
-                displayFormatter.dateStyle = .medium
-                displayFormatter.timeStyle = .short
-                displayFormatter.locale = Locale(identifier: "en_US_POSIX")
-                return displayFormatter.string(from: date)
+        for format in customFormats {
+            let formatter = DateFormatter()
+            formatter.dateFormat = format
+            formatter.timeZone = TimeZone(secondsFromGMT: 0)
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            if let date = formatter.date(from: dateString) {
+                return formatDateForDisplay(date)
             }
         }
+        
         return dateString
+    }
+    
+    private func formatDateForDisplay(_ date: Date) -> String {
+        let displayFormatter = DateFormatter()
+        displayFormatter.dateStyle = .medium
+        displayFormatter.timeStyle = .short
+        displayFormatter.locale = Locale.current
+        return displayFormatter.string(from: date)
     }
     
     enum CodingKeys: String, CodingKey {
