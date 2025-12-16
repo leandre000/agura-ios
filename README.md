@@ -46,4 +46,4 @@ MIT License
 
 ## Support
 
-For support, please contact the development team.
+For support, please contact iamshemaleandre@gmail.com.
