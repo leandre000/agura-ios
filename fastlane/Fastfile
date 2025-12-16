@@ -1,0 +1,90 @@
+# Fastfile for AGURA Ticketing iOS
+# Documentation: https://docs.fastlane.tools
+
+default_platform(:ios)
+
+platform :ios do
+  # Build for iOS Simulator
+  lane :build_simulator do
+    build_app(
+      scheme: "AguraTicketing",
+      configuration: "Release",
+      sdk: "iphonesimulator",
+      output_directory: "./build",
+      output_name: "AguraTicketing-Simulator.app"
+    )
+  end
+
+  # Build and Archive for App Store
+  lane :archive do
+    increment_build_number(
+      xcodeproj: "AguraTicketing.xcodeproj"
+    )
+    
+    build_app(
+      scheme: "AguraTicketing",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "./build",
+      output_name: "AguraTicketing.ipa"
+    )
+  end
+
+  # Archive and Export for TestFlight
+  lane :testflight do
+    archive
+    
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true,
+      skip_submission: false,
+      distribute_external: false
+    )
+  end
+
+  # Archive and Export for Ad Hoc Distribution
+  lane :adhoc do
+    build_app(
+      scheme: "AguraTicketing",
+      configuration: "Release",
+      export_method: "ad-hoc",
+      output_directory: "./build",
+      output_name: "AguraTicketing-AdHoc.ipa"
+    )
+  end
+
+  # Archive and Export for Development
+  lane :development do
+    build_app(
+      scheme: "AguraTicketing",
+      configuration: "Debug",
+      export_method: "development",
+      output_directory: "./build",
+      output_name: "AguraTicketing-Dev.ipa"
+    )
+  end
+
+  # Run tests
+  lane :test do
+    run_tests(
+      scheme: "AguraTicketing",
+      device: "iPhone 16 Pro Max",
+      code_coverage: true
+    )
+  end
+
+  # Clean build folder
+  lane :clean do
+    clean_build_artifacts
+    sh("rm -rf build/")
+    sh("rm -rf DerivedData/")
+  end
+
+  # Build and run on simulator
+  lane :simulator do
+    build_simulator
+    sh("xcrun simctl boot 'iPhone 16 Pro Max' 2>/dev/null || true")
+    sh("xcrun simctl install booted ./build/AguraTicketing-Simulator.app")
+    sh("xcrun simctl launch booted com.agura.ticketing")
+  end
+end
+

@@ -92,10 +92,30 @@ iOSInjectionProject/
 # macOS
 .DS_Store
 
-# Environment variables
-.env
-.env.local
+# Fastlane
+fastlane/.env
+fastlane/.env.*
+*.p8
+*.p12
+*.mobileprovision
+*.certSigningRequest
 
-# API Keys (if any)
-Config/APIKeys.swift
+# Build artifacts
+*.app
+*.framework
+*.dylib
+*.a
+*.o
+*.swiftmodule
 
+# Swift Package Manager
+.swiftpm/
+
+# Xcode Patch
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings
+config.bat
+node_modules

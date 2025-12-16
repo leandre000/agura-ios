@@ -1,0 +1,13 @@
+# Appfile for AGURA Ticketing iOS
+# Documentation: https://docs.fastlane.tools/advanced/#appfile
+
+app_identifier("com.agura.ticketing")
+apple_id("iamshemaleandre@gmail.com")
+team_id("") # Add your Apple Developer Team ID here
+
+# Uncomment and set if using multiple teams
+# team_name("Your Team Name")
+
+# Uncomment for App Store Connect API
+# itc_team_id("") # App Store Connect Team ID
+
