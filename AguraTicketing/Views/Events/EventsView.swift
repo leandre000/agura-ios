@@ -12,42 +12,67 @@ struct EventsView: View {
     
     var body: some View {
         NavigationView {
-            VStack {
-                // Search bar
-                HStack {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
-                    TextField("Search events...", text: $viewModel.searchText)
-                }
-                .padding()
-                .background(Color(.systemGray6))
-                .cornerRadius(10)
-                .padding()
+            ZStack {
+                Theme.backgroundColor.ignoresSafeArea()
                 
-                // Events list
-                if viewModel.isLoading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if viewModel.filteredEvents.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "calendar.badge.exclamationmark")
-                            .font(.system(size: 50))
-                            .foregroundColor(.secondary)
-                        Text("No events found")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
+                VStack(spacing: 0) {
+                    // Search bar
+                    HStack(spacing: Theme.Spacing.sm) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundColor(Theme.textSecondary)
+                            .font(.system(size: 18))
+                        
+                        TextField("Search events, venues...", text: $viewModel.searchText)
+                            .font(Theme.Typography.body)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List(viewModel.filteredEvents) { event in
-                        NavigationLink(destination: EventDetailView(eventId: event.id)) {
-                            EventListRow(event: event)
+                    .padding(Theme.Spacing.md)
+                    .background(Theme.cardBackground)
+                    .cornerRadius(Theme.CornerRadius.large)
+                    .shadow(color: Theme.cardShadow, radius: 4, x: 0, y: 2)
+                    .padding(Theme.Spacing.md)
+                    
+                    // Events list
+                    if viewModel.isLoading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if viewModel.filteredEvents.isEmpty {
+                        VStack(spacing: Theme.Spacing.lg) {
+                            ZStack {
+                                Circle()
+                                    .fill(Theme.primaryColor.opacity(0.1))
+                                    .frame(width: 120, height: 120)
+                                
+                                Image(systemName: "calendar.badge.exclamationmark")
+                                    .font(.system(size: 50))
+                                    .foregroundColor(Theme.primaryColor)
+                            }
+                            
+                            Text("No events found")
+                                .font(Theme.Typography.title2)
+                                .foregroundColor(Theme.textPrimary)
+                            
+                            Text("Try adjusting your search")
+                                .font(Theme.Typography.subheadline)
+                                .foregroundColor(Theme.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(Theme.Spacing.xl)
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: Theme.Spacing.md) {
+                                ForEach(viewModel.filteredEvents) { event in
+                                    NavigationLink(destination: EventDetailView(eventId: event.id)) {
+                                        EventCardView(event: event, onTap: {})
+                                    }
+                                }
+                            }
+                            .padding(Theme.Spacing.md)
                         }
                     }
-                    .listStyle(PlainListStyle())
                 }
             }
             .navigationTitle("Events")
+            .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 viewModel.fetchEvents()
             }
@@ -55,37 +80,4 @@ struct EventsView: View {
     }
 }
 
-struct EventListRow: View {
-    let event: Event
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.blue.opacity(0.2))
-                .frame(width: 60, height: 60)
-                .overlay(
-                    Image(systemName: "photo")
-                        .foregroundColor(.blue)
-                )
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(event.title)
-                    .font(.headline)
-                    .lineLimit(1)
-                
-                Text(event.venue.name)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                
-                Text(event.formattedStartDate)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            Spacer()
-        }
-        .padding(.vertical, 4)
-    }
-}
 

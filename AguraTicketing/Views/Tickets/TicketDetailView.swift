@@ -14,84 +14,119 @@ struct TicketDetailView: View {
     @State private var qrCodeImage: UIImage?
     
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                // Event info
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(ticket.event.title)
-                        .font(.title)
-                        .fontWeight(.bold)
-                    
-                    Label(ticket.event.venue.fullAddress, systemImage: "location")
-                    Label(ticket.event.formattedStartDate, systemImage: "calendar")
-                }
-                .padding()
-                
-                Divider()
-                
-                // Ticket details
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Ticket Details")
-                        .font(.headline)
-                    
-                    InfoRow(label: "Ticket Category", value: ticket.ticketCategory.name)
-                    InfoRow(label: "Quantity", value: "\(ticket.quantity)")
-                    InfoRow(label: "Total Price", value: "RWF \(Int(ticket.totalPrice))")
-                    InfoRow(label: "Status", value: ticket.status.capitalized)
-                    InfoRow(label: "Purchase Date", value: ticket.formattedPurchaseDate)
-                    
-                    if let seat = ticket.seat {
-                        InfoRow(label: "Seat", value: seat.displayLabel)
-                    }
-                }
-                .padding()
-                
-                Divider()
-                
-                // QR Code
-                if let qrCodeImage = qrCodeImage {
-                    VStack(spacing: 12) {
-                        Text("QR Code")
-                            .font(.headline)
-                        
-                        Image(uiImage: qrCodeImage)
-                            .resizable()
-                            .interpolation(.none)
-                            .scaledToFit()
-                            .frame(width: 200, height: 200)
-                            .padding()
-                            .background(Color.white)
-                            .cornerRadius(12)
-                            .shadow(radius: 4)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                }
-                
-                // Ticket names
-                if let ticketNames = ticket.ticketNames, !ticketNames.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Ticket Holders")
-                            .font(.headline)
-                            .padding(.horizontal)
-                        
-                        ForEach(ticketNames) { ticketName in
-                            HStack {
-                                Text(ticketName.name)
-                                    .font(.subheadline)
-                                Spacer()
+        ZStack {
+            Theme.backgroundColor.ignoresSafeArea()
+            
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                    // Event info card
+                    CardView {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                            Text(ticket.event.title)
+                                .font(Theme.Typography.title1)
+                                .foregroundColor(Theme.textPrimary)
+                            
+                            HStack(spacing: Theme.Spacing.sm) {
+                                Image(systemName: "location.fill")
+                                    .foregroundColor(Theme.primaryColor)
+                                Text(ticket.event.venue.fullAddress)
+                                    .font(Theme.Typography.subheadline)
+                                    .foregroundColor(Theme.textSecondary)
                             }
-                            .padding()
-                            .background(Color(.systemGray6))
-                            .cornerRadius(8)
-                            .padding(.horizontal)
+                            
+                            HStack(spacing: Theme.Spacing.sm) {
+                                Image(systemName: "calendar")
+                                    .foregroundColor(Theme.primaryColor)
+                                Text(ticket.event.formattedStartDate)
+                                    .font(Theme.Typography.subheadline)
+                                    .foregroundColor(Theme.primaryColor)
+                                    .fontWeight(.semibold)
+                            }
                         }
                     }
+                    .padding(.horizontal, Theme.Spacing.md)
+                    .padding(.top, Theme.Spacing.md)
+                    
+                    // Ticket details card
+                    CardView {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                            Text("Ticket Details")
+                                .font(Theme.Typography.headline)
+                                .foregroundColor(Theme.textPrimary)
+                            
+                            Divider()
+                                .background(Theme.secondaryBackground)
+                            
+                            InfoRow(label: "Ticket Category", value: ticket.ticketCategory.name)
+                            InfoRow(label: "Quantity", value: "\(ticket.quantity)")
+                            InfoRow(label: "Total Price", value: "RWF \(Int(ticket.totalPrice))")
+                            InfoRow(label: "Status", value: ticket.status.capitalized)
+                            InfoRow(label: "Purchase Date", value: ticket.formattedPurchaseDate)
+                            
+                            if let seat = ticket.seat {
+                                Divider()
+                                    .background(Theme.secondaryBackground)
+                                InfoRow(label: "Seat", value: seat.displayLabel)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, Theme.Spacing.md)
+                    
+                    // QR Code card
+                    CardView {
+                        VStack(spacing: Theme.Spacing.md) {
+                            Text("QR Code")
+                                .font(Theme.Typography.headline)
+                                .foregroundColor(Theme.textPrimary)
+                            
+                            if let qrCodeImage = qrCodeImage {
+                                Image(uiImage: qrCodeImage)
+                                    .resizable()
+                                    .interpolation(.none)
+                                    .scaledToFit()
+                                    .frame(width: 250, height: 250)
+                                    .padding(Theme.Spacing.md)
+                                    .background(Color.white)
+                                    .cornerRadius(Theme.CornerRadius.medium)
+                                    .shadow(color: Theme.cardShadow, radius: 8, x: 0, y: 4)
+                            } else {
+                                ProgressView()
+                                    .frame(height: 250)
+                            }
+                            
+                            Text("Show this QR code at the venue")
+                                .font(Theme.Typography.caption)
+                                .foregroundColor(Theme.textSecondary)
+                        }
+                    }
+                    .padding(.horizontal, Theme.Spacing.md)
+                    
+                    // Ticket names
+                    if let ticketNames = ticket.ticketNames, !ticketNames.isEmpty {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                            Text("Ticket Holders")
+                                .font(Theme.Typography.headline)
+                                .foregroundColor(Theme.textPrimary)
+                                .padding(.horizontal, Theme.Spacing.md)
+                            
+                            ForEach(ticketNames) { ticketName in
+                                CardView {
+                                    HStack {
+                                        Image(systemName: "person.fill")
+                                            .foregroundColor(Theme.primaryColor)
+                                        Text(ticketName.name)
+                                            .font(Theme.Typography.body)
+                                            .foregroundColor(Theme.textPrimary)
+                                        Spacer()
+                                    }
+                                }
+                                .padding(.horizontal, Theme.Spacing.md)
+                            }
+                        }
+                        .padding(.top, Theme.Spacing.md)
+                    }
                 }
+                .padding(.bottom, Theme.Spacing.xl)
             }
         }
         .navigationTitle("Ticket")
@@ -134,10 +169,13 @@ struct InfoRow: View {
     var body: some View {
         HStack {
             Text(label)
-                .foregroundColor(.secondary)
+                .font(Theme.Typography.subheadline)
+                .foregroundColor(Theme.textSecondary)
             Spacer()
             Text(value)
-                .fontWeight(.medium)
+                .font(Theme.Typography.body)
+                .foregroundColor(Theme.textPrimary)
+                .fontWeight(.semibold)
         }
     }
 }

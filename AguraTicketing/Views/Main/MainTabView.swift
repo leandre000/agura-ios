@@ -14,28 +14,29 @@ struct MainTabView: View {
         TabView(selection: $selectedTab) {
             HomeView()
                 .tabItem {
-                    Label("Home", systemImage: "house.fill")
+                    Label("Home", systemImage: selectedTab == 0 ? "house.fill" : "house")
                 }
                 .tag(0)
             
             EventsView()
                 .tabItem {
-                    Label("Events", systemImage: "calendar")
+                    Label("Events", systemImage: selectedTab == 1 ? "calendar" : "calendar")
                 }
                 .tag(1)
             
             TicketsView()
                 .tabItem {
-                    Label("Tickets", systemImage: "ticket.fill")
+                    Label("Tickets", systemImage: selectedTab == 2 ? "ticket.fill" : "ticket")
                 }
                 .tag(2)
             
             ProfileView()
                 .tabItem {
-                    Label("Profile", systemImage: "person.fill")
+                    Label("Profile", systemImage: selectedTab == 3 ? "person.fill" : "person")
                 }
                 .tag(3)
         }
+        .accentColor(Theme.primaryColor)
     }
 }
 
