@@ -73,6 +73,18 @@ class APIService {
         }
         
         return session.dataTaskPublisher(for: request)
+            .retry(retryCount) { error -> Bool in
+                // Only retry on network errors, not on HTTP errors
+                if let urlError = error as? URLError {
+                    switch urlError.code {
+                    case .timedOut, .networkConnectionLost, .notConnectedToInternet:
+                        return true // Retry network errors
+                    default:
+                        return false
+                    }
+                }
+                return false
+            }
             .tryMap { data, response -> Data in
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw APIError.invalidResponse
@@ -108,7 +120,6 @@ class APIService {
                 
                 return data
             }
-            .retry(retryCount)
             .decode(type: T.self, decoder: JSONDecoder.default)
             .catch { error -> AnyPublisher<T, APIError> in
                 // Convert URLError to APIError

@@ -10,6 +10,7 @@ import SwiftUI
 struct HomeView: View {
     @StateObject private var viewModel = EventsViewModel()
     @EnvironmentObject var authViewModel: AuthenticationViewModel
+    @State private var showError = false
     
     var body: some View {
         NavigationView {
@@ -121,6 +122,24 @@ struct HomeView: View {
             .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 viewModel.fetchEvents()
+            }
+            .onChange(of: viewModel.errorMessage) { errorMessage in
+                if errorMessage != nil {
+                    showError = true
+                }
+            }
+            .alert("Error", isPresented: $showError) {
+                Button("OK") {
+                    viewModel.errorMessage = nil
+                }
+                Button("Retry") {
+                    viewModel.errorMessage = nil
+                    viewModel.fetchEvents()
+                }
+            } message: {
+                if let error = viewModel.errorMessage {
+                    Text(error)
+                }
             }
         }
     }

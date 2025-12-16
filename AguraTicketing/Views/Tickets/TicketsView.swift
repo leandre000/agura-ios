@@ -9,6 +9,7 @@ import SwiftUI
 
 struct TicketsView: View {
     @StateObject private var viewModel = TicketsViewModel()
+    @State private var showError = false
     
     var body: some View {
         NavigationView {
@@ -60,6 +61,24 @@ struct TicketsView: View {
             .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 viewModel.fetchTickets()
+            }
+            .onChange(of: viewModel.errorMessage) { errorMessage in
+                if errorMessage != nil {
+                    showError = true
+                }
+            }
+            .alert("Error", isPresented: $showError) {
+                Button("OK") {
+                    viewModel.errorMessage = nil
+                }
+                Button("Retry") {
+                    viewModel.errorMessage = nil
+                    viewModel.fetchTickets()
+                }
+            } message: {
+                if let error = viewModel.errorMessage {
+                    Text(error)
+                }
             }
         }
     }
